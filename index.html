@@ -104,6 +104,21 @@ tfoot td{font-weight:800;border-top:2px solid var(--borde)}
 .modal table{min-width:760px}
 .cargando{opacity:.55;transition:opacity .2s}
 .aviso{padding:10px 14px;border-radius:12px;background:color-mix(in srgb,var(--ambar) 14%,var(--tarjeta));border:1px solid color-mix(in srgb,var(--ambar) 35%,transparent);margin-bottom:12px;font-size:13px}
+.balance .fila{display:grid;grid-template-columns:170px 1fr 120px;gap:10px;align-items:center;margin:7px 0}
+.balance .bar{height:18px;border-radius:6px;background:var(--rejilla);overflow:hidden}
+.balance .bar i{display:block;height:100%;background:var(--s1);border-radius:6px 4px 4px 6px}
+.balance .bar i.salida{background:var(--tenue)}
+.balance .num{text-align:right;font-size:13px}
+.balance .num span{color:var(--tenue);font-size:12px;margin-left:4px}
+.balance .total{border-top:2px solid var(--borde);margin-top:10px;padding-top:10px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-weight:700}
+.cuatro{display:grid;gap:12px;grid-template-columns:1fr 1fr}
+@media (max-width:900px){.cuatro{grid-template-columns:1fr}}
+@media (max-width:560px){.balance .fila,.embudo .fila{grid-template-columns:1fr auto}.balance .bar,.embudo .bar{grid-column:1 / -1;order:3}}
+.clic{cursor:pointer}
+.clic:hover{border-color:var(--acento)}
+.lista .it.clic:hover{background:color-mix(in srgb,var(--acento) 6%,transparent)}
+.nota{font-size:12px;color:var(--tenue);margin:8px 0 0;line-height:1.45}
+.interruptor{display:flex;align-items:center;gap:8px;font-size:13px;margin-top:10px}
 .editor input{width:110px;padding:6px 8px;border-radius:8px;border:1px solid var(--borde);background:transparent;text-align:right}
 </style>
 </head>
@@ -144,13 +159,16 @@ tfoot td{font-weight:800;border-top:2px solid var(--borde)}
   <h2>📥 Llegada de leads <small>cada cliente cuenta una sola vez · los que vuelven son re-leads</small></h2>
   <div class="rejilla" id="kpiLlegada"></div>
 
+  <h2>🧮 Cuadre del periodo <small>dónde está hoy cada lead que llegó · la suma da exacto</small></h2>
+  <div class="tarjeta balance" id="balance"></div>
+
   <h2>🔻 Embudo y conversión <small>leads que entraron en el periodo y hasta dónde llegaron</small></h2>
   <div class="dos">
     <div class="tarjeta embudo" id="embudo"></div>
     <div class="rejilla" id="kpiConversion" style="grid-template-columns:1fr 1fr"></div>
   </div>
 
-  <h2>⚡ Velocidad y cadencia <small>primer intento humano ≤ 5 min hábiles · 2 llamadas + 2 WhatsApp por día hábil</small></h2>
+  <h2>⚡ Velocidad y cadencia <small>primer intento humano ≤ 5 min hábiles · 2 llamadas + 2 WhatsApp por día hábil · las llamadas cuentan si el asesor las registra en la tarjeta</small></h2>
   <div class="rejilla" id="kpiCadencia"></div>
 
   <h2>📈 Historial día por día</h2>
@@ -162,15 +180,29 @@ tfoot td{font-weight:800;border-top:2px solid var(--borde)}
   <h2>👥 Por asesor <small>clic en un asesor para ver sus leads uno por uno</small></h2>
   <div class="tabla"><table id="tablaAsesores"><thead></thead><tbody></tbody><tfoot></tfoot></table></div>
 
-  <div class="dos" style="margin-top:12px">
+  <div class="cuatro" style="margin-top:12px">
     <div>
       <h2>❌ Razones de pérdida <small>alerta si una razón pasa del 40 %</small></h2>
       <div class="tarjeta lista" id="razones"></div>
     </div>
     <div>
+      <h2>🪜 En qué etapa se perdieron <small>campo «Etapa desde la que se perdió»</small></h2>
+      <div class="tarjeta lista" id="perdEtapa"></div>
+    </div>
+    <div>
       <h2>📍 Sin cobertura <small>ciudad · barrio</small></h2>
       <div class="tarjeta lista" id="cobertura"></div>
     </div>
+    <div>
+      <h2>📶 Operador de origen <small>de los leads con «Operador actual»</small></h2>
+      <div class="tarjeta lista" id="operadores"></div>
+    </div>
+  </div>
+
+  <h2>📋 Cumplimiento del blueprint <small>la etapa cambia por un dato escrito, no arrastrando · foto de hoy</small></h2>
+  <div class="dos">
+    <div class="tarjeta lista" id="fueraRegla" style="max-height:none"></div>
+    <div class="rejilla" id="kpiRegla" style="grid-template-columns:1fr"></div>
   </div>
 
   <h2>💳 Activación y cartera <small>de las ventas con gross en el periodo</small></h2>
@@ -184,7 +216,7 @@ tfoot td{font-weight:800;border-top:2px solid var(--borde)}
     </div>
   </div>
 
-  <h2>🔔 Avisos de cadencia <small>también llegan como tarea en GHL</small></h2>
+  <h2>🔔 Avisos <small>lead sin atender en 5 min · día de cadencia sin intento del asesor · etapa vencida · también llegan como tarea en GHL</small></h2>
   <div class="tarjeta lista" id="alertas"></div>
   <p class="chico" style="margin:18px 0">Se actualiza solo cada 2 minutos. Datos de GHL cada 5 minutos.</p>
 </main>
@@ -299,21 +331,34 @@ function pintar() {
   $("#kpiEstrella").innerHTML =
     tarjeta("Ventas ganadas (líneas gross)", fmt(T.ganEvento), T.meta ? `Meta del periodo: ${fmt(T.meta)} · ${pct(T.avanceMeta)}` : "Sin meta cargada", "estrella", meta) +
     tarjeta("Ventas registradas", fmt(T.regEvento), "Por fecha de venta (M1)") +
-    tarjeta("% que queda gross", pct(T.pctGross), "Ganadas ÷ registradas", clase(T.pctGross, 80, 60)) +
+    tarjeta("% que queda gross", pct(T.pctGross), `${fmt(T.regConGross)} de ${fmt(T.regEvento)} registradas ya son gross`, clase(T.pctGross, 80, 60)) +
     tarjeta("Horas a gross", T.horasGross == null ? "—" : fmt(T.horasGross, 0) + " h", "Mediana venta → gross");
 
+  const cq = D.cuadre, st = D.sinTarjeta, re = T.re || {};
+  const cuadra = cq && cq.ghl >= 0 && cq.ghl === cq.copiadas;
   $("#kpiLlegada").innerHTML =
     tarjeta("Leads nuevos", fmt(T.leads), "Primera vez que el cliente llega") +
-    tarjeta("Re-leads", fmt(T.releads), "Clientes que ya habían llegado antes") +
-    tarjeta("No era lead", fmt(T.noEra), "Servicio al cliente u otros") +
+    tarjeta("Re-leads", fmt(T.releads), T.releads ? `${fmt(re.contactados)} contactados · ${fmt(re.ganadas)} ventas · ${fmt(re.perdidas)} perdidos` : "Clientes que ya habían llegado antes") +
+    tarjeta("No era lead", fmt(T.noEra), "Servicio al cliente u otros · no cuentan en la conversión") +
     tarjeta("Sin tocar", fmt(T.sinTocar), "Siguen en Lead nuevo", T.sinTocar ? "malo" : "") +
-    tarjeta("Negocios vivos", fmt(T.abiertos), "Leads del periodo aún abiertos");
+    tarjeta("Negocios vivos", fmt(T.abiertos), "Leads del periodo aún abiertos") +
+    (st ? `<div class="tarjeta kpi clic ${st.sueltos ? "medio" : ""}" id="kpiSinTarjeta" title="Ver la lista"><div class="t">Contactos sin tarjeta</div><div class="v">${fmt(st.sueltos)}</div><div class="d">Entraron a GHL y no están en ningún embudo${st.masiva ? ` · aparte, ${fmt(st.masiva)} de bases cargadas` : ""}</div></div>` : "") +
+    (cq && !estado.asesor ? tarjeta("Cuadre con GHL", cq.ghl < 0 ? "—" : `${cuadra ? "✔" : "≠"} ${fmt(cq.copiadas)}`, cq.ghl < 0 ? "GHL no informó el total" : `GHL reporta ${fmt(cq.ghl)} tarjetas en total · copiadas ${fmt(cq.copiadas)}`, cq.ghl < 0 ? "" : cuadra ? "bueno" : "malo") : "");
+  const kst = $("#kpiSinTarjeta"); if (kst) kst.onclick = abrirSinTarjeta;
+
+  const B = T.balance || {};
+  const partes = [["No eran lead de ventas", B.noEra, 1], ["Lead nuevo (sin mover)", B.leadNuevo], ["Contactado", B.contactado], ["Calificado", B.calificado],
+    ["Por recontactar", B.recontactar], ["Venta registrada", B.registrada], ["Venta ganada", B.ganada], ["Venta perdida", B.perdida, 1]];
+  const suma = partes.reduce((s, x) => s + (x[1] || 0), 0), topeB = Math.max(1, ...partes.map((x) => x[1] || 0));
+  $("#balance").innerHTML = partes.map(([n, v, salida]) => `<div class="fila"><div>${n}</div><div class="bar"><i class="${salida ? "salida" : ""}" style="width:${((v || 0) / topeB) * 100}%"></i></div><div class="num"><b>${fmt(v || 0)}</b><span>${pct(T.leads ? ((v || 0) / T.leads) * 100 : null)}</span></div></div>`).join("") +
+    `<div class="total"><span>Llegaron ${fmt(T.leads)} leads en el periodo</span><span class="${suma === T.leads ? "bueno" : "malo"}">${suma === T.leads ? "✔ La suma da exacto" : "≠ La suma da " + fmt(suma)}</span></div>
+     <p class="nota">Cada lead está en un solo lugar: es la etapa en la que está hoy en GHL. Perdidos por fecha de pérdida en el periodo: <b>${fmt(T.perdEvento)}</b> (incluye leads que llegaron antes).</p>`;
 
   const pasos = [["Leads", T.leads - T.noEra], ["Contactados", T.contactados], ["Calificados", T.calificados], ["Venta registrada", T.registradas], ["Venta ganada", T.ganadas]];
   const tope = Math.max(1, pasos[0][1]);
   $("#embudo").innerHTML = pasos.map(([n, v], i) => `<div class="fila"><div>${n}</div><div class="bar"><i style="width:${(v / tope) * 100}%;background:var(--s${(i % 5) + 1})"></i></div><div class="pct"><b>${fmt(v)}</b> ${i ? pct(tope ? (v / tope) * 100 : null) : ""}</div></div>`).join("");
   $("#kpiConversion").innerHTML =
-    tarjeta("Contactabilidad", pct(T.contactabilidad), "Contactados ÷ leads", clase(T.contactabilidad, 70, 50)) +
+    tarjeta("Contactabilidad", pct(T.contactabilidad), "Contactados ÷ leads (sin «No era lead»)", clase(T.contactabilidad, 70, 50)) +
     tarjeta("Contactado → Calificado", pct(T.conv.contCal)) +
     tarjeta("Calificado → Registrada", pct(T.conv.calReg)) +
     tarjeta("Registrada → Ganada", pct(T.conv.regGan)) +
@@ -325,11 +370,23 @@ function pintar() {
     tarjeta("Primer contacto (mediana)", min(T.resp.mediana), `${fmt(T.resp.medidos)} leads medidos · minutos hábiles`, clase(T.resp.mediana, 5, 15, true)) +
     tarjeta("Atendidos en ≤ 5 min", pct(T.resp.en5), "Meta del blueprint: 5 min", clase(T.resp.en5, 80, 50)) +
     tarjeta("Sin ningún intento humano", fmt(T.resp.sinRespuesta), "Solo el agente IA o nadie", T.resp.sinRespuesta ? "malo" : "") +
-    tarjeta("% cadencia completa", pct(T.cadencia.pct), `${fmt(T.cadencia.completas)} de ${fmt(T.cadencia.total)} «No contesta»`, clase(T.cadencia.pct, 90, 60)) +
+    tarjeta("% cadencia completa", pct(T.cadencia.pct), `${fmt(T.cadencia.completas)} de ${fmt(T.cadencia.total)} perdidos por «No contesta» con 6 llamadas registradas y 2 WhatsApp diarios`, clase(T.cadencia.pct, 90, 60)) +
     tarjeta("Avisos del periodo", fmt(T.alertas), `SLA ${fmt(at.sla || 0)} · cadencia ${fmt(at.cadencia || 0)} · etapa ${fmt(at.etapa || 0)}`, T.alertas ? "medio" : "") +
     tarjeta("Carga promedio", fmt(D.asesores.filter((a) => a.id && a.id !== "(sin asesor)").reduce((s, a, _, l) => s + a.carga / l.length, 0), 1) + " / 40", "Negocios vivos por asesor (hoy)");
 
-  pintarSerie(D.serie); pintarHora(D.porHora); pintarTabla(); pintarListas(); pintarCartera(); pintarDireccion(); pintarAlertas();
+  pintarSerie(D.serie); pintarHora(D.porHora); pintarTabla(); pintarListas(); pintarRegla(); pintarCartera(); pintarDireccion(); pintarAlertas();
+}
+
+function pintarRegla() {
+  const D = estado.datos, T = D.total, l = D.fueraRegla || [], tot = l.reduce((s, x) => s + x.n, 0);
+  $("#fueraRegla").innerHTML = (l.length ? l.map((x) => `<div class="it clic" data-regla="${esc(x.regla)}"><div style="flex:1">${esc(x.nombre)}<div class="barrita"><i style="width:${(x.n / Math.max(1, l[0].n)) * 100}%"></i></div></div><b>${fmt(x.n)}</b><span class="chico">ver ›</span></div>`).join("") : '<div class="chico">Todas las tarjetas tienen el dato que exige su etapa 🎉</div>') +
+    `<p class="nota">En GHL los flujos W04, W05b, W09 y W10 ya mueven la tarjeta sola cuando se llenan los campos. Aquí aparece la que está en una etapa sin ese dato (la arrastraron) o la que tiene el dato y no se movió.</p>`;
+  $("#kpiRegla").innerHTML =
+    tarjeta("Cumplimiento del blueprint", pct(T.cumplimiento), `${fmt(T.evaluadas - T.fuera)} de ${fmt(T.evaluadas)} tarjetas del periodo están en regla`, clase(T.cumplimiento, 95, 85)) +
+    tarjeta("Tarjetas fuera de regla hoy", fmt(tot), "Todas las fechas · clic en una regla para ver la lista", tot ? "medio" : "bueno") +
+    (estado.rol === "direccion" ? `<div class="tarjeta"><div class="kpi"><div class="t">Tarea al asesor</div></div><label class="interruptor" style="text-transform:none;letter-spacing:0;font-weight:500;color:var(--texto);margin:6px 0 0"><input type="checkbox" id="tareasGuardian" ${D.tareasGuardian ? "checked" : ""}> Crear tarea en GHL al asesor cuando una tarjeta nueva quede fuera de regla</label><p class="nota">Apagado: solo se ve aquí. Encendido: máximo 20 tareas por pasada, solo casos nuevos.</p></div>` : "");
+  $("#fueraRegla").onclick = (e) => { const it = e.target.closest("[data-regla]"); if (it) abrirFuera(it.dataset.regla, it.querySelector("div").firstChild.textContent); };
+  const tg = $("#tareasGuardian"); if (tg) tg.onchange = async () => { await api("ajustes", { campana: estado.campana }, { tareas_guardian: tg.checked }); cargar(true); };
 }
 
 function pintarTabla() {
@@ -349,6 +406,7 @@ function pintarTabla() {
     ["sinTocar", "Sin tocar", (a) => a.sinTocar ? `<span class="malo">${fmt(a.sinTocar)}</span>` : "0"],
     ["carga", "Carga", (a) => `<span class="${a.carga > 40 ? "malo" : ""}">${fmt(a.carga)}</span><span class="sub">de 40</span>`],
     ["perdidas", "Perdidos", (a) => fmt(a.perdidas)],
+    ["fuera", "Fuera de regla", (a) => a.fuera ? `<span class="medio">${fmt(a.fuera)}</span><span class="sub">${pct(a.cumplimiento)} en regla</span>` : `0<span class="sub">${a.evaluadas ? "100 % en regla" : ""}</span>`],
     ["alertas", "Avisos", (a) => a.alertas ? `<span class="medio">${fmt(a.alertas)}</span>` : "0"],
   ];
   const valor = (a, k) => k === "resp" ? (a.resp.mediana ?? 1e9) : k === "cad" ? (a.cadencia.pct ?? -1) : k === "nombre" ? a.nombre : (a[k] ?? -1);
@@ -363,6 +421,10 @@ function pintarTabla() {
 function pintarListas() {
   const T = estado.datos.total, tot = T.perdidas || 1;
   $("#razones").innerHTML = T.razones.length ? T.razones.map(([r, n]) => `<div class="it"><div style="flex:1">${esc(r)}<div class="barrita"><i style="width:${(n / tot) * 100}%;${n / tot > .4 ? "background:var(--rojo)" : ""}"></i></div></div><b>${fmt(n)}</b><span class="chico">${pct((n / tot) * 100)}</span></div>`).join("") : '<div class="chico">Sin perdidos en el periodo</div>';
+  const pe = T.perdEtapa || [];
+  $("#perdEtapa").innerHTML = pe.length ? pe.map(([r, n]) => `<div class="it"><div style="flex:1">${esc(r)}<div class="barrita"><i style="width:${(n / tot) * 100}%"></i></div></div><b>${fmt(n)}</b><span class="chico">${pct((n / tot) * 100)}</span></div>`).join("") : '<div class="chico">Sin perdidos en el periodo</div>';
+  const ops = T.operadores || [], totOp = ops.reduce((s, x) => s + x[1], 0) || 1;
+  $("#operadores").innerHTML = ops.length ? ops.map(([r, n]) => `<div class="it"><div style="flex:1">${esc(r)}<div class="barrita"><i style="width:${(n / totOp) * 100}%;background:var(--s1)"></i></div></div><b>${fmt(n)}</b><span class="chico">${pct((n / totOp) * 100)}</span></div>`).join("") : '<div class="chico">Ningún lead con «Operador actual» en el periodo</div>';
   const cob = estado.datos.cobertura;
   $("#cobertura").innerHTML = cob.length ? cob.map(([l, n]) => `<div class="it"><span>${esc(l)}</span><b>${fmt(n)}</b></div>`).join("") : '<div class="chico">Ningún perdido por cobertura</div>';
 }
@@ -445,12 +507,37 @@ function pintarHora(ph) {
 let desgloseActual = null;
 async function abrirDesglose(id, nombre, filtro) {
   desgloseActual = { id, nombre };
+  $("#segDesglose").classList.remove("oculto");
   $("#velo").classList.remove("oculto"); $("#tituloModal").textContent = `${nombre} · ${$("#desde").value} a ${$("#hasta").value}`;
   marcar("#segDesglose", "f", filtro); $("#cuerpoModal").innerHTML = '<p class="chico">Cargando…</p>';
   try {
     const j = await api("desglose", { campana: estado.campana, desde: $("#desde").value, hasta: $("#hasta").value, asesor: id, filtro });
     $("#cuerpoModal").innerHTML = j.filas.length ? `<div class="tabla"><table><thead><tr><th>Cliente</th><th>Llegó</th><th>Etapa</th><th>1er contacto</th><th>Llamadas</th><th>WhatsApp</th><th>Razón / tipo</th></tr></thead><tbody>` +
       j.filas.map((f) => `<tr onclick="window.open('${GHL}/contacts/detail/${esc(f.contacto)}','_blank')"><td>${f.prioridad === 2 ? "🔴 " : f.prioridad === 1 ? "🟡 " : ""}${esc(f.cliente)}</td><td>${new Date(f.creada).toLocaleString("es-CO", { dateStyle: "short", timeStyle: "short" })}</td><td>${esc(f.etapa)}${f.estado !== "open" ? ` <span class="sub">${esc(f.estado)}</span>` : ""}</td><td>${min(f.primerContactoMin)}</td><td>${fmt(f.llamadas)}</td><td>${fmt(f.whatsapp)}</td><td>${esc(f.razon || f.tipoVenta || "")}</td></tr>`).join("") + "</tbody></table></div>" : '<p class="chico">No hay tarjetas.</p>';
+  } catch (e) { $("#cuerpoModal").innerHTML = `<div class="aviso">${esc(e.message)}</div>`; }
+}
+const fechaCorta = (d) => new Date(d).toLocaleString("es-CO", { dateStyle: "short", timeStyle: "short" });
+function abrirModal(titulo) {
+  desgloseActual = null;
+  $("#velo").classList.remove("oculto"); $("#tituloModal").textContent = titulo;
+  $("#segDesglose").classList.add("oculto"); $("#cuerpoModal").innerHTML = '<p class="chico">Cargando…</p>';
+}
+async function abrirFuera(regla, nombre) {
+  abrirModal(`Fuera de regla · ${nombre}`);
+  try {
+    const p = { campana: estado.campana, regla }; if (estado.asesor) p.asesor = estado.asesor;
+    const j = await api("fuera", p);
+    $("#cuerpoModal").innerHTML = j.filas.length ? `<div class="tabla"><table><thead><tr><th>Cliente</th><th>Asesor</th><th>Etapa</th><th>Qué pasa</th><th>Qué falta</th><th>Desde</th></tr></thead><tbody>` +
+      j.filas.map((f) => `<tr onclick="window.open('${GHL}/contacts/detail/${esc(f.contact_id)}','_blank')"><td>${esc(f.cliente || "(sin nombre)")}</td><td>${esc(f.asesor)}</td><td>${esc(f.etapa)}</td><td style="white-space:normal;text-align:left">${esc(f.texto)}</td><td style="white-space:normal;text-align:left">${esc((f.falta || []).join(", "))}</td><td>${fechaCorta(f.desde)}</td></tr>`).join("") + "</tbody></table></div>" : '<p class="chico">No hay tarjetas.</p>';
+  } catch (e) { $("#cuerpoModal").innerHTML = `<div class="aviso">${esc(e.message)}</div>`; }
+}
+async function abrirSinTarjeta() {
+  abrirModal(`Contactos sin tarjeta · ${$("#desde").value} a ${$("#hasta").value}`);
+  try {
+    const j = await api("sintarjeta", { desde: $("#desde").value, hasta: $("#hasta").value });
+    $("#cuerpoModal").innerHTML = (j.masiva ? `<p class="nota">Aparte hay ${fmt(j.masiva)} contactos que entraron en bloque (bases cargadas): no son leads y no se listan.</p>` : "") +
+      (j.filas.length ? `<div class="tabla"><table><thead><tr><th>Contacto</th><th>Entró</th><th>Asesor</th></tr></thead><tbody>` +
+      j.filas.map((f) => `<tr onclick="window.open('${GHL}/contacts/detail/${esc(f.contacto)}','_blank')"><td>${esc(f.cliente)}</td><td>${fechaCorta(f.creado)}</td><td>${esc(f.asesor)}</td></tr>`).join("") + "</tbody></table></div>" : '<p class="chico">Todos los contactos del periodo tienen tarjeta.</p>');
   } catch (e) { $("#cuerpoModal").innerHTML = `<div class="aviso">${esc(e.message)}</div>`; }
 }
 $("#segDesglose").onclick = (e) => { const f = e.target.dataset.f; if (f && desgloseActual) abrirDesglose(desgloseActual.id, desgloseActual.nombre, f); };

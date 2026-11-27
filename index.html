@@ -544,6 +544,17 @@ $("#segDesglose").onclick = (e) => { const f = e.target.dataset.f; if (f && desg
 $("#cerrarModal").onclick = () => $("#velo").classList.add("oculto");
 $("#velo").onclick = (e) => { if (e.target.id === "velo") $("#velo").classList.add("oculto"); };
 
+// ---------- Versión: si se publicó una página más nueva, se recarga sola (también en pantallas que quedan abiertas) ----------
+const VERSION = "20261127-3";
+async function revisarVersion() {
+  try {
+    const j = await (await fetch("version.json?t=" + Date.now(), { cache: "no-store" })).json();
+    const u = new URL(location.href);
+    if (j.v && j.v !== VERSION && u.searchParams.get("v") !== j.v) { u.searchParams.set("v", j.v); location.replace(u.toString()); }
+  } catch (_) {}
+}
+revisarVersion(); setInterval(revisarVersion, 15 * 60000);
+
 // ---------- Arranque ----------
 const llave = new URLSearchParams(location.search).get("k");
 if (llave) entrar({ llave }).catch((e) => { $("#errorIngreso").textContent = e.message; });

@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tablero INVESTCO</title>
+<link rel="icon" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --fondo:#eef6fc; --fondo2:#dcedf9; --tarjeta:#ffffff; --borde:#d5e6f3; --texto:#0b2545; --suave:#4a6280; --tenue:#8197b0;
+  --rejilla:#e6eef6; --acento:#0090d8; --acento2:#38bdf8; --verde:#0f9d63; --rojo:#d93b57; --ambar:#c98500;
+  --s1:#0090d8; --s2:#7c5cff; --s3:#14a37f; --s4:#f08a24; --s5:#d93b8a;
+  --sombra:0 1px 2px rgba(11,37,69,.06),0 6px 20px rgba(11,37,69,.06);
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --fondo:#0a1626; --fondo2:#0e1e33; --tarjeta:#11233a; --borde:#1f3958; --texto:#e8f1fb; --suave:#a9bfd8; --tenue:#7088a4;
+  --rejilla:#1a3050; --acento:#38b2f0; --acento2:#7dd3fc; --verde:#3ccf8e; --rojo:#ff6b84; --ambar:#f0b43c;
+  --s1:#38b2f0; --s2:#a08bff; --s3:#3ccf8e; --s4:#ffa94d; --s5:#ff6bb0; --sombra:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25);
+}}
+:root[data-theme="dark"]{
+  --fondo:#0a1626; --fondo2:#0e1e33; --tarjeta:#11233a; --borde:#1f3958; --texto:#e8f1fb; --suave:#a9bfd8; --tenue:#7088a4;
+  --rejilla:#1a3050; --acento:#38b2f0; --acento2:#7dd3fc; --verde:#3ccf8e; --rojo:#ff6b84; --ambar:#f0b43c;
+  --s1:#38b2f0; --s2:#a08bff; --s3:#3ccf8e; --s4:#ffa94d; --s5:#ff6bb0; --sombra:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25);
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;background:linear-gradient(180deg,var(--fondo),var(--fondo2));background-attachment:fixed;color:var(--texto);font-size:14px;min-height:100vh}
+button,input,select{font:inherit;color:inherit}
+.oculto{display:none!important}
+.envoltura{max-width:1440px;margin:0 auto;padding:16px}
+/* Ingreso */
+#ingreso{min-height:100vh;display:grid;place-items:center;padding:16px}
+.caja{background:var(--tarjeta);border:1px solid var(--borde);border-radius:20px;box-shadow:var(--sombra);padding:28px;width:100%;max-width:380px}
+.caja img{width:56px;height:56px;border-radius:14px}
+.caja h1{font-size:20px;margin:14px 0 4px}
+.caja p{color:var(--suave);margin:0 0 18px}
+label{display:block;font-size:12px;font-weight:600;color:var(--suave);margin:12px 0 6px;text-transform:uppercase;letter-spacing:.04em}
+.campo{width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--borde);background:transparent;outline:none}
+.campo:focus{border-color:var(--acento);box-shadow:0 0 0 3px color-mix(in srgb,var(--acento) 20%,transparent)}
+.boton{background:var(--acento);color:#fff;border:0;border-radius:12px;padding:11px 16px;font-weight:700;cursor:pointer}
+.boton.ancho{width:100%;margin-top:18px}
+.error{color:var(--rojo);font-size:13px;margin-top:10px;min-height:18px}
+/* Barra */
+.barra{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-bottom:14px}
+.marca{display:flex;align-items:center;gap:10px;margin-right:auto}
+.marca img{width:38px;height:38px;border-radius:10px}
+.marca b{font-size:17px;display:block}
+.marca span{font-size:12px;color:var(--suave)}
+.seg{display:inline-flex;background:var(--tarjeta);border:1px solid var(--borde);border-radius:12px;padding:3px;gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:transparent;padding:6px 10px;border-radius:9px;cursor:pointer;color:var(--suave);font-weight:600;font-size:13px}
+.seg button.activo{background:var(--acento);color:#fff}
+.chico{font-size:12px;color:var(--tenue)}
+.filtros{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}
+.filtros input[type=date],.filtros select{padding:7px 9px;border-radius:10px;border:1px solid var(--borde);background:var(--tarjeta)}
+.enlace{background:none;border:0;color:var(--acento);cursor:pointer;font-weight:600;padding:4px}
+/* Secciones */
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--suave);margin:22px 0 10px;display:flex;align-items:center;gap:8px}
+h2 small{text-transform:none;letter-spacing:0;font-weight:500;color:var(--tenue)}
+.rejilla{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
+.tarjeta{background:var(--tarjeta);border:1px solid var(--borde);border-radius:16px;box-shadow:var(--sombra);padding:14px 16px;min-width:0}
+.kpi .t{font-size:12px;color:var(--suave);font-weight:600}
+.kpi .v{font-size:28px;font-weight:800;margin:4px 0 2px;letter-spacing:-.02em}
+.kpi .d{font-size:12px;color:var(--tenue)}
+.kpi.estrella{grid-column:span 2;background:linear-gradient(135deg,var(--acento),color-mix(in srgb,var(--acento) 55%,var(--s2)));color:#fff;border:0}
+.kpi.estrella .t,.kpi.estrella .d{color:rgba(255,255,255,.85)}
+.progreso{height:8px;border-radius:8px;background:rgba(255,255,255,.3);margin-top:8px;overflow:hidden}
+.progreso i{display:block;height:100%;background:#fff;border-radius:8px}
+.bueno{color:var(--verde)} .malo{color:var(--rojo)} .medio{color:var(--ambar)}
+.etiqueta{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:color-mix(in srgb,var(--rojo) 14%,transparent);color:var(--rojo)}
+.etiqueta.ok{background:color-mix(in srgb,var(--verde) 14%,transparent);color:var(--verde)}
+.dos{display:grid;gap:12px;grid-template-columns:2fr 1fr}
+@media (max-width:900px){.dos{grid-template-columns:1fr}.kpi.estrella{grid-column:span 1}}
+/* Embudo */
+.embudo .fila{display:grid;grid-template-columns:150px 1fr 70px;gap:10px;align-items:center;margin:8px 0}
+.embudo .bar{height:22px;border-radius:6px;background:var(--rejilla);overflow:hidden}
+.embudo .bar i{display:block;height:100%;background:var(--acento);border-radius:6px 4px 4px 6px}
+.embudo .pct{font-size:12px;color:var(--suave);text-align:right}
+/* Tabla */
+.tabla{overflow:auto;border-radius:16px;border:1px solid var(--borde);background:var(--tarjeta);box-shadow:var(--sombra)}
+table{border-collapse:collapse;width:100%;min-width:1180px}
+th,td{padding:9px 10px;text-align:right;border-bottom:1px solid var(--rejilla);white-space:nowrap}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--suave);position:sticky;top:0;background:var(--tarjeta);cursor:pointer;user-select:none}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--tarjeta);z-index:1}
+tbody tr{cursor:pointer} tbody tr:hover td{background:color-mix(in srgb,var(--acento) 6%,var(--tarjeta))}
+tfoot td{font-weight:800;border-top:2px solid var(--borde)}
+.sub{display:block;font-size:11px;color:var(--tenue);font-weight:500}
+/* Gráficas */
+.grafica{position:relative}
+.grafica svg{width:100%;display:block}
+.leyenda{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--suave);margin-bottom:6px}
+.leyenda i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.tip{position:absolute;pointer-events:none;background:var(--texto);color:var(--tarjeta);font-size:12px;padding:8px 10px;border-radius:10px;white-space:nowrap;transform:translate(-50%,-110%);box-shadow:var(--sombra);z-index:5}
+.lista{max-height:340px;overflow:auto}
+.lista .it{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--rejilla);font-size:13px}
+.lista .it b{font-weight:700}
+.barrita{height:6px;border-radius:6px;background:var(--rejilla);margin-top:4px;overflow:hidden}
+.barrita i{display:block;height:100%;background:var(--s4)}
+/* Modal */
+.velo{position:fixed;inset:0;background:rgba(5,15,30,.5);display:grid;place-items:center;padding:16px;z-index:20}
+.modal{background:var(--tarjeta);border-radius:18px;width:100%;max-width:1000px;max-height:88vh;overflow:auto;padding:18px;border:1px solid var(--borde)}
+.modal header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+.modal h3{margin:0;font-size:17px}
+.modal table{min-width:760px}
+.cargando{opacity:.55;transition:opacity .2s}
+.aviso{padding:10px 14px;border-radius:12px;background:color-mix(in srgb,var(--ambar) 14%,var(--tarjeta));border:1px solid color-mix(in srgb,var(--ambar) 35%,transparent);margin-bottom:12px;font-size:13px}
+.editor input{width:110px;padding:6px 8px;border-radius:8px;border:1px solid var(--borde);background:transparent;text-align:right}
+</style>
+</head>
+<body>
+
+<section id="ingreso">
+  <div class="caja">
+    <img src="logo.png" alt="">
+    <h1>Tablero INVESTCO</h1>
+    <p>Este tablero se abre desde GoHighLevel → Tablero → «Tablero INVESTCO».</p>
+    <div class="error" id="errorIngreso"></div>
+  </div>
+</section>
+
+<main id="app" class="envoltura oculto">
+  <div class="barra">
+    <div class="marca"><img src="logo.png" alt=""><div><b>Tablero INVESTCO</b><span id="quien"></span></div></div>
+    <div class="seg" id="segCampana"><button data-c="WOM" class="activo">WOM</button><button data-c="DIRECTV">DirecTV</button></div>
+    <span class="chico" id="sync"></span>
+    <button class="enlace" id="tema" title="Cambiar tema">◐</button>
+    <button class="enlace" id="salir">Salir</button>
+  </div>
+
+  <div class="filtros">
+    <div class="seg" id="segPeriodo">
+      <button data-p="hoy" class="activo">Hoy</button><button data-p="ayer">Ayer</button><button data-p="antier">Antier</button>
+      <button data-p="semana">Esta semana</button><button data-p="semanaPasada">Semana pasada</button><button data-p="7">7 días</button>
+      <button data-p="mes">Este mes</button><button data-p="mesPasado">Mes pasado</button><button data-p="30">30 días</button>
+    </div>
+    <input type="date" id="desde"> <span class="chico">a</span> <input type="date" id="hasta">
+    <select id="filtroAsesor"><option value="">Todo el equipo</option></select>
+  </div>
+  <div id="avisos"></div>
+
+  <h2>⭐ Estrella del negocio <small>ventas por fecha del hecho (venta y gross)</small></h2>
+  <div class="rejilla" id="kpiEstrella"></div>
+
+  <h2>📥 Llegada de leads <small>cada cliente cuenta una sola vez · los que vuelven son re-leads</small></h2>
+  <div class="rejilla" id="kpiLlegada"></div>
+
+  <h2>🔻 Embudo y conversión <small>leads que entraron en el periodo y hasta dónde llegaron</small></h2>
+  <div class="dos">
+    <div class="tarjeta embudo" id="embudo"></div>
+    <div class="rejilla" id="kpiConversion" style="grid-template-columns:1fr 1fr"></div>
+  </div>
+
+  <h2>⚡ Velocidad y cadencia <small>primer intento humano ≤ 5 min hábiles · 2 llamadas + 2 WhatsApp por día hábil</small></h2>
+  <div class="rejilla" id="kpiCadencia"></div>
+
+  <h2>📈 Historial día por día</h2>
+  <div class="dos">
+    <div class="tarjeta grafica"><div class="leyenda" id="leyendaSerie"></div><div id="graficaSerie"></div></div>
+    <div class="tarjeta grafica"><div class="leyenda"><span><i style="background:var(--s1)"></i>Leads por hora de llegada</span></div><div id="graficaHora"></div></div>
+  </div>
+
+  <h2>👥 Por asesor <small>clic en un asesor para ver sus leads uno por uno</small></h2>
+  <div class="tabla"><table id="tablaAsesores"><thead></thead><tbody></tbody><tfoot></tfoot></table></div>
+
+  <div class="dos" style="margin-top:12px">
+    <div>
+      <h2>❌ Razones de pérdida <small>alerta si una razón pasa del 40 %</small></h2>
+      <div class="tarjeta lista" id="razones"></div>
+    </div>
+    <div>
+      <h2>📍 Sin cobertura <small>ciudad · barrio</small></h2>
+      <div class="tarjeta lista" id="cobertura"></div>
+    </div>
+  </div>
+
+  <h2>💳 Activación y cartera <small>de las ventas con gross en el periodo</small></h2>
+  <div class="rejilla" id="kpiCartera"></div>
+
+  <div id="seccionDireccion" class="oculto">
+    <h2>💰 Costo por venta y metas <small>solo dirección</small></h2>
+    <div class="dos">
+      <div class="tarjeta editor" id="costos"></div>
+      <div class="tarjeta editor lista" id="metas"></div>
+    </div>
+  </div>
+
+  <h2>🔔 Avisos de cadencia <small>también llegan como tarea en GHL</small></h2>
+  <div class="tarjeta lista" id="alertas"></div>
+  <p class="chico" style="margin:18px 0">Se actualiza solo cada 2 minutos. Datos de GHL cada 5 minutos.</p>
+</main>
+
+<div class="velo oculto" id="velo"><div class="modal"><header><h3 id="tituloModal"></h3><div><div class="seg" id="segDesglose"><button data-f="leads" class="activo">Leads</button><button data-f="releads">Re-leads</button></div> <button class="enlace" id="cerrarModal">Cerrar ✕</button></div></header><div id="cuerpoModal"></div></div></div>
+
+<script>
+const API = "https://xlomhwqaxbnvbvbhglkb.supabase.co/functions/v1/api";
+const GHL = "https://app.gohighlevel.com/v2/location/wFH3QpKoduNcCT1FSCC2";
+const $ = (s) => document.querySelector(s);
+const guardar = (k, v) => { try { v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (_) {} };
+const leer = (k) => { try { return sessionStorage.getItem(k); } catch (_) { return null; } };
+const estado = { token: leer("tk"), rol: leer("rol"), nombre: leer("nom"), campana: leer("camp") || "WOM", periodo: "hoy", asesor: "", datos: null, orden: "leads", desc: true };
+
+const fmt = (n, d = 0) => n == null || isNaN(n) ? "—" : Number(n).toLocaleString("es-CO", { maximumFractionDigits: d, minimumFractionDigits: d });
+const pct = (n) => n == null ? "—" : fmt(n, n < 10 ? 1 : 0) + " %";
+const plata = (n) => n == null ? "—" : "$" + fmt(n);
+const min = (n) => n == null ? "—" : n < 60 ? fmt(n, n < 10 ? 1 : 0) + " min" : fmt(n / 60, 1) + " h";
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const clase = (v, bueno, malo, alReves) => v == null ? "" : (alReves ? v <= bueno : v >= bueno) ? "bueno" : (alReves ? v >= malo : v <= malo) ? "malo" : "medio";
+
+// ---------- Fechas (Bogotá) ----------
+const hoyTxt = () => new Date(Date.now() - 5 * 3600000).toISOString().slice(0, 10);
+const sumar = (d, n) => new Date(Date.parse(d + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10);
+function rango(p) {
+  const h = hoyTxt(), dow = (new Date(h + "T12:00:00Z").getUTCDay() + 6) % 7; // 0 = lunes
+  const mes = h.slice(0, 8) + "01";
+  switch (p) {
+    case "ayer": return [sumar(h, -1), sumar(h, -1)];
+    case "antier": return [sumar(h, -2), sumar(h, -2)];
+    case "semana": return [sumar(h, -dow), h];
+    case "semanaPasada": return [sumar(h, -dow - 7), sumar(h, -dow - 1)];
+    case "7": return [sumar(h, -6), h];
+    case "30": return [sumar(h, -29), h];
+    case "mes": return [mes, h];
+    case "mesPasado": { const fin = sumar(mes, -1); return [fin.slice(0, 8) + "01", fin]; }
+    default: return [h, h];
+  }
+}
+
+// ---------- API ----------
+async function api(accion, params = {}, cuerpo) {
+  const q = new URLSearchParams({ accion, ...params });
+  const r = await fetch(`${API}?${q}`, { method: cuerpo ? "POST" : "GET", headers: { "content-type": "application/json", ...(estado.token ? { "x-token": estado.token } : {}) }, body: cuerpo ? JSON.stringify(cuerpo) : undefined });
+  const j = await r.json();
+  if (!j.ok) { if (/sesión/i.test(j.error || "")) salir(); throw new Error(j.error || "Error"); }
+  return j;
+}
+
+async function entrar(cuerpo) {
+  const j = await api("entrar", {}, cuerpo);
+  Object.assign(estado, { token: j.token, rol: j.rol, nombre: j.nombre, campana: j.campana || estado.campana });
+  guardar("tk", j.token); guardar("rol", j.rol); guardar("nom", j.nombre); guardar("camp", estado.campana);
+  iniciar();
+}
+function salir() { ["tk", "rol", "nom"].forEach((k) => guardar(k, null)); location.href = location.pathname; }
+
+$("#salir").classList.add("oculto"); // solo se abre desde GHL: no hay sesión que cerrar
+$("#tema").onclick = () => { const r = document.documentElement, oscuro = r.dataset.theme === "dark" || (!r.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches); r.dataset.theme = oscuro ? "light" : "dark"; try { localStorage.setItem("tema", r.dataset.theme); } catch (_) {} pintar(); };
+try { const t = localStorage.getItem("tema"); if (t) document.documentElement.dataset.theme = t; } catch (_) {}
+
+// ---------- Controles ----------
+function marcar(seg, attr, valor) { document.querySelectorAll(`${seg} button`).forEach((b) => b.classList.toggle("activo", b.dataset[attr] === valor)); }
+$("#segCampana").onclick = (e) => { const c = e.target.dataset.c; if (!c) return; estado.campana = c; guardar("camp", c); marcar("#segCampana", "c", c); estado.asesor = ""; cargar(); cargarUsuarios(); };
+$("#segPeriodo").onclick = (e) => { const p = e.target.dataset.p; if (!p) return; estado.periodo = p; marcar("#segPeriodo", "p", p); const [d, h] = rango(p); $("#desde").value = d; $("#hasta").value = h; cargar(); };
+["#desde", "#hasta"].forEach((s) => $(s).onchange = () => { estado.periodo = "x"; marcar("#segPeriodo", "p", "x"); cargar(); });
+$("#filtroAsesor").onchange = (e) => { estado.asesor = e.target.value; cargar(); };
+
+async function cargarUsuarios() {
+  if (estado.rol === "asesor") { $("#filtroAsesor").classList.add("oculto"); return; }
+  try {
+    const j = await api("usuarios");
+    $("#filtroAsesor").innerHTML = '<option value="">Todo el equipo</option>' + j.usuarios.sort((a, b) => a.nombre.localeCompare(b.nombre)).map((u) => `<option value="${u.id}">${esc(u.nombre)}</option>`).join("");
+  } catch (_) {}
+}
+
+let reloj;
+function iniciar() {
+  $("#ingreso").classList.add("oculto"); $("#app").classList.remove("oculto");
+  $("#quien").textContent = `${estado.nombre} · ${{ direccion: "Dirección", coordinador: "Coordinación", asesor: "Asesor" }[estado.rol] || ""}`;
+  marcar("#segCampana", "c", estado.campana);
+  const [d, h] = rango(estado.periodo); $("#desde").value = d; $("#hasta").value = h;
+  $("#seccionDireccion").classList.toggle("oculto", estado.rol !== "direccion");
+  cargarUsuarios(); cargar();
+  clearInterval(reloj); reloj = setInterval(() => { if (estado.periodo !== "x") { const [a, b] = rango(estado.periodo); $("#desde").value = a; $("#hasta").value = b; } cargar(true); }, 120000);
+}
+
+async function cargar(silencio) {
+  if (!silencio) $("#app").classList.add("cargando");
+  try {
+    const p = { campana: estado.campana, desde: $("#desde").value, hasta: $("#hasta").value };
+    if (estado.asesor) p.asesor = estado.asesor;
+    const [d, a] = await Promise.all([api("datos", p), api("alertas", p)]);
+    estado.datos = d; estado.alertas = a.alertas;
+    pintar();
+  } catch (e) {
+    $("#avisos").innerHTML = `<div class="aviso">⚠️ ${esc(e.message)}</div>`;
+  } finally { $("#app").classList.remove("cargando"); }
+}
+
+// ---------- Pintar ----------
+function tarjeta(t, v, d = "", cls = "", extra = "") { return `<div class="tarjeta kpi ${cls}"><div class="t">${t}</div><div class="v">${v}</div><div class="d">${d}</div>${extra}</div>`; }
+
+function pintar() {
+  const D = estado.datos; if (!D) return;
+  const T = D.total;
+  const hace = D.sincronizado ? Math.round((Date.now() - Date.parse(D.sincronizado)) / 60000) : null;
+  $("#sync").textContent = hace == null ? "Sincronizando por primera vez…" : `Datos de GHL de hace ${hace} min`;
+  $("#avisos").innerHTML = (hace == null || hace > 20) ? `<div class="aviso">⚠️ La sincronización con GHL no se ha completado hace ${hace ?? "—"} minutos. Las cifras pueden estar atrasadas.</div>` : "";
+
+  const meta = T.meta ? `<div class="progreso"><i style="width:${Math.min(100, T.avanceMeta || 0)}%"></i></div>` : "";
+  $("#kpiEstrella").innerHTML =
+    tarjeta("Ventas ganadas (líneas gross)", fmt(T.ganEvento), T.meta ? `Meta del periodo: ${fmt(T.meta)} · ${pct(T.avanceMeta)}` : "Sin meta cargada", "estrella", meta) +
+    tarjeta("Ventas registradas", fmt(T.regEvento), "Por fecha de venta (M1)") +
+    tarjeta("% que queda gross", pct(T.pctGross), "Ganadas ÷ registradas", clase(T.pctGross, 80, 60)) +
+    tarjeta("Horas a gross", T.horasGross == null ? "—" : fmt(T.horasGross, 0) + " h", "Mediana venta → gross");
+
+  $("#kpiLlegada").innerHTML =
+    tarjeta("Leads nuevos", fmt(T.leads), "Primera vez que el cliente llega") +
+    tarjeta("Re-leads", fmt(T.releads), "Clientes que ya habían llegado antes") +
+    tarjeta("No era lead", fmt(T.noEra), "Servicio al cliente u otros") +
+    tarjeta("Sin tocar", fmt(T.sinTocar), "Siguen en Lead nuevo", T.sinTocar ? "malo" : "") +
+    tarjeta("Negocios vivos", fmt(T.abiertos), "Leads del periodo aún abiertos");
+
+  const pasos = [["Leads", T.leads - T.noEra], ["Contactados", T.contactados], ["Calificados", T.calificados], ["Venta registrada", T.registradas], ["Venta ganada", T.ganadas]];
+  const tope = Math.max(1, pasos[0][1]);
+  $("#embudo").innerHTML = pasos.map(([n, v], i) => `<div class="fila"><div>${n}</div><div class="bar"><i style="width:${(v / tope) * 100}%;background:var(--s${(i % 5) + 1})"></i></div><div class="pct"><b>${fmt(v)}</b> ${i ? pct(tope ? (v / tope) * 100 : null) : ""}</div></div>`).join("");
+  $("#kpiConversion").innerHTML =
+    tarjeta("Contactabilidad", pct(T.contactabilidad), "Contactados ÷ leads", clase(T.contactabilidad, 70, 50)) +
+    tarjeta("Contactado → Calificado", pct(T.conv.contCal)) +
+    tarjeta("Calificado → Registrada", pct(T.conv.calReg)) +
+    tarjeta("Registrada → Ganada", pct(T.conv.regGan)) +
+    tarjeta("Lead → Venta ganada", pct(T.conv.leadGan), "Conversión total", "") +
+    tarjeta("Perdidos", fmt(T.perdidas), T.razonAlerta ? `<span class="etiqueta">⚠ ${esc(T.razonAlerta)} > 40 %</span>` : "Ver razones abajo");
+
+  const at = D.alertasTipo || {};
+  $("#kpiCadencia").innerHTML =
+    tarjeta("Primer contacto (mediana)", min(T.resp.mediana), `${fmt(T.resp.medidos)} leads medidos · minutos hábiles`, clase(T.resp.mediana, 5, 15, true)) +
+    tarjeta("Atendidos en ≤ 5 min", pct(T.resp.en5), "Meta del blueprint: 5 min", clase(T.resp.en5, 80, 50)) +
+    tarjeta("Sin ningún intento humano", fmt(T.resp.sinRespuesta), "Solo el agente IA o nadie", T.resp.sinRespuesta ? "malo" : "") +
+    tarjeta("% cadencia completa", pct(T.cadencia.pct), `${fmt(T.cadencia.completas)} de ${fmt(T.cadencia.total)} «No contesta»`, clase(T.cadencia.pct, 90, 60)) +
+    tarjeta("Avisos del periodo", fmt(T.alertas), `SLA ${fmt(at.sla || 0)} · cadencia ${fmt(at.cadencia || 0)} · etapa ${fmt(at.etapa || 0)}`, T.alertas ? "medio" : "") +
+    tarjeta("Carga promedio", fmt(D.asesores.filter((a) => a.id && a.id !== "(sin asesor)").reduce((s, a, _, l) => s + a.carga / l.length, 0), 1) + " / 40", "Negocios vivos por asesor (hoy)");
+
+  pintarSerie(D.serie); pintarHora(D.porHora); pintarTabla(); pintarListas(); pintarCartera(); pintarDireccion(); pintarAlertas();
+}
+
+function pintarTabla() {
+  const D = estado.datos;
+  const cols = [
+    ["nombre", "Asesor", (a) => `${esc(a.nombre)}${a.razonAlerta ? ` <span class="etiqueta" title="Razón de pérdida > 40 %">⚠</span>` : ""}`],
+    ["leads", "Leads", (a) => fmt(a.leads)],
+    ["releads", "Re-leads", (a) => fmt(a.releads)],
+    ["contactabilidad", "Contactados", (a) => `${fmt(a.contactados)}<span class="sub">${pct(a.contactabilidad)}</span>`],
+    ["calificados", "Calificados", (a) => `${fmt(a.calificados)}<span class="sub">${pct(a.conv.contCal)}</span>`],
+    ["registradas", "Registradas", (a) => `${fmt(a.registradas)}<span class="sub">${pct(a.conv.calReg)}</span>`],
+    ["ganadas", "Ganadas", (a) => `${fmt(a.ganadas)}<span class="sub">${pct(a.conv.leadGan)} de leads</span>`],
+    ["ganEvento", "Gross periodo", (a) => `${fmt(a.ganEvento)}${a.meta ? `<span class="sub">${pct(a.avanceMeta)} de ${fmt(a.meta)}</span>` : ""}`],
+    ["pctGross", "% gross", (a) => `<span class="${clase(a.pctGross, 80, 60)}">${pct(a.pctGross)}</span>`],
+    ["resp", "1er contacto", (a) => `<span class="${clase(a.resp.mediana, 5, 15, true)}">${min(a.resp.mediana)}</span><span class="sub">${pct(a.resp.en5)} ≤ 5 min</span>`],
+    ["cad", "Cadencia", (a) => `<span class="${clase(a.cadencia.pct, 90, 60)}">${pct(a.cadencia.pct)}</span><span class="sub">${fmt(a.cadencia.completas)}/${fmt(a.cadencia.total)}</span>`],
+    ["sinTocar", "Sin tocar", (a) => a.sinTocar ? `<span class="malo">${fmt(a.sinTocar)}</span>` : "0"],
+    ["carga", "Carga", (a) => `<span class="${a.carga > 40 ? "malo" : ""}">${fmt(a.carga)}</span><span class="sub">de 40</span>`],
+    ["perdidas", "Perdidos", (a) => fmt(a.perdidas)],
+    ["alertas", "Avisos", (a) => a.alertas ? `<span class="medio">${fmt(a.alertas)}</span>` : "0"],
+  ];
+  const valor = (a, k) => k === "resp" ? (a.resp.mediana ?? 1e9) : k === "cad" ? (a.cadencia.pct ?? -1) : k === "nombre" ? a.nombre : (a[k] ?? -1);
+  const filas = [...D.asesores].sort((x, y) => { const a = valor(x, estado.orden), b = valor(y, estado.orden); return (typeof a === "string" ? a.localeCompare(b) : a - b) * (estado.desc ? -1 : 1); });
+  $("#tablaAsesores thead").innerHTML = "<tr>" + cols.map(([k, t]) => `<th data-k="${k}">${t}${estado.orden === k ? (estado.desc ? " ↓" : " ↑") : ""}</th>`).join("") + "</tr>";
+  $("#tablaAsesores tbody").innerHTML = filas.map((a) => `<tr data-id="${esc(a.id)}" data-n="${esc(a.nombre)}">` + cols.map(([, , f]) => `<td>${f(a)}</td>`).join("") + "</tr>").join("") || `<tr><td colspan="${cols.length}">Sin datos en este periodo</td></tr>`;
+  $("#tablaAsesores tfoot").innerHTML = estado.rol === "asesor" ? "" : "<tr>" + cols.map(([, , f], i) => `<td>${i ? f(D.total) : "Equipo"}</td>`).join("") + "</tr>";
+  $("#tablaAsesores thead").onclick = (e) => { const k = e.target.closest("th")?.dataset.k; if (!k) return; estado.desc = estado.orden === k ? !estado.desc : true; estado.orden = k; pintarTabla(); };
+  $("#tablaAsesores tbody").onclick = (e) => { const tr = e.target.closest("tr[data-id]"); if (tr) abrirDesglose(tr.dataset.id, tr.dataset.n, "leads"); };
+}
+
+function pintarListas() {
+  const T = estado.datos.total, tot = T.perdidas || 1;
+  $("#razones").innerHTML = T.razones.length ? T.razones.map(([r, n]) => `<div class="it"><div style="flex:1">${esc(r)}<div class="barrita"><i style="width:${(n / tot) * 100}%;${n / tot > .4 ? "background:var(--rojo)" : ""}"></i></div></div><b>${fmt(n)}</b><span class="chico">${pct((n / tot) * 100)}</span></div>`).join("") : '<div class="chico">Sin perdidos en el periodo</div>';
+  const cob = estado.datos.cobertura;
+  $("#cobertura").innerHTML = cob.length ? cob.map(([l, n]) => `<div class="it"><span>${esc(l)}</span><b>${fmt(n)}</b></div>`).join("") : '<div class="chico">Ningún perdido por cobertura</div>';
+}
+
+function pintarCartera() {
+  const T = estado.datos.total;
+  const canales = Object.entries(T.grossPorCanal || {}).map(([c, [r, g]]) => `${esc(c)}: ${pct(r ? (g / r) * 100 : null)}`).join(" · ") || "Sin canal de entrega";
+  $("#kpiCartera").innerHTML =
+    tarjeta("% gross por canal", pct(T.pctGross), canales) +
+    tarjeta("% paga M2", pct(T.m2), "Campo «M2 pagada»") +
+    tarjeta("% paga M3", pct(T.m3), "Campo «M3 pagada»") +
+    tarjeta("% clawback", pct(T.clawback), "Campo «Clawback»", T.clawback ? "malo" : "") +
+    tarjeta("Tasa de recobro", pct(T.recobro), `${fmt(T.recontactar)} pasaron por Por recontactar`);
+}
+
+function pintarDireccion() {
+  const D = estado.datos; if (estado.rol !== "direccion" || !D.costos) return;
+  const c = D.costos;
+  $("#costos").innerHTML = `<div class="kpi"><div class="t">Costo por venta ganada (CAC)</div><div class="v">${plata(c.cacVenta)}</div><div class="d">Costo del periodo ${plata(c.costoPeriodo)} ÷ ${fmt(D.total.ganEvento)} ventas gross</div></div>
+    <div class="lista" style="margin-top:10px">${[["pauta", "Pauta Meta (mes)"], ["agencia", "Agencia (mes)"], ["nomina", "Nómina (mes)"]].map(([k, t]) => `<div class="it"><span>${t}</span><input data-costo="${k}" value="${c[k] || 0}" inputmode="numeric"></div>`).join("")}</div>
+    <button class="boton" style="margin-top:10px" id="guardarCostos">Guardar costos</button>`;
+  $("#guardarCostos").onclick = async () => { const o = {}; document.querySelectorAll("[data-costo]").forEach((i) => o[i.dataset.costo] = Number(String(i.value).replace(/\D/g, "")) || 0); await api("ajustes", { campana: estado.campana }, { costos: o }); cargar(); };
+  const metas = D.metas || {};
+  $("#metas").innerHTML = `<div class="t" style="font-weight:600;color:var(--suave);font-size:12px">Meta mensual de ventas gross por asesor</div>` +
+    D.asesores.filter((a) => a.id && a.id !== "(sin asesor)").map((a) => `<div class="it"><span>${esc(a.nombre)}</span><input data-meta="${esc(a.id)}" value="${metas[a.id] || ""}" placeholder="0" inputmode="numeric"></div>`).join("") +
+    `<button class="boton" style="margin-top:10px" id="guardarMetas">Guardar metas</button>`;
+  $("#guardarMetas").onclick = async () => { const o = {}; document.querySelectorAll("[data-meta]").forEach((i) => { const v = Number(String(i.value).replace(/\D/g, "")); if (v) o[i.dataset.meta] = v; }); await api("ajustes", { campana: estado.campana }, { metas: o }); cargar(); };
+}
+
+function pintarAlertas() {
+  const l = estado.alertas || [];
+  $("#alertas").innerHTML = l.length ? l.map((a) => `<div class="it"><div style="flex:1"><a href="${GHL}/contacts/detail/${esc(a.contact_id)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">${esc(a.detalle)}</a><span class="sub">${esc(a.asesor)} · ${new Date(a.creada).toLocaleString("es-CO", { dateStyle: "short", timeStyle: "short" })}</span></div>${a.resuelta ? '<span class="etiqueta ok">resuelta</span>' : a.tarea ? '<span class="etiqueta">tarea en GHL</span>' : ""}</div>`).join("") : '<div class="chico">Sin avisos en el periodo 🎉</div>';
+}
+
+// ---------- Gráficas (SVG a mano) ----------
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function pintarSerie(serie) {
+  const series = [["Leads", 1, "--s1"], ["Re-leads", 2, "--s2"], ["Contactados", 3, "--s3"], ["Registradas", 4, "--s4"], ["Ganadas (gross)", 5, "--s5"]];
+  $("#leyendaSerie").innerHTML = series.map(([n, , c]) => `<span><i style="background:var(${c})"></i>${n}</span>`).join("");
+  const W = 760, H = 240, P = { l: 34, r: 10, t: 10, b: 26 };
+  const maxV = Math.max(4, ...serie.flatMap((d) => d.slice(1)));
+  const x = (i) => P.l + (serie.length < 2 ? (W - P.l - P.r) / 2 : (i / (serie.length - 1)) * (W - P.l - P.r));
+  const y = (v) => H - P.b - (v / maxV) * (H - P.t - P.b);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Historial diario">`;
+  for (let k = 0; k <= 4; k++) { const v = Math.round((maxV * k) / 4), yy = y(v); s += `<line x1="${P.l}" x2="${W - P.r}" y1="${yy}" y2="${yy}" stroke="${css("--rejilla")}"/><text x="${P.l - 6}" y="${yy + 4}" font-size="10" text-anchor="end" fill="${css("--tenue")}">${v}</text>`; }
+  const paso = Math.ceil(serie.length / 10);
+  serie.forEach((d, i) => { if (i % paso === 0) s += `<text x="${x(i)}" y="${H - 8}" font-size="10" text-anchor="middle" fill="${css("--tenue")}">${d[0].slice(5)}</text>`; });
+  for (const [, k, c] of series) {
+    const pts = serie.map((d, i) => `${x(i)},${y(d[k])}`).join(" ");
+    s += `<polyline fill="none" stroke="${css(c)}" stroke-width="2" stroke-linejoin="round" points="${pts}"/>`;
+    if (serie.length <= 40) serie.forEach((d, i) => s += `<circle cx="${x(i)}" cy="${y(d[k])}" r="3" fill="${css(c)}" stroke="${css("--tarjeta")}" stroke-width="2"/>`);
+  }
+  serie.forEach((d, i) => { const w = (W - P.l - P.r) / Math.max(1, serie.length); s += `<rect class="hit" data-i="${i}" x="${x(i) - w / 2}" y="${P.t}" width="${w}" height="${H - P.t - P.b}" fill="transparent"/>`; });
+  s += `<line id="cruz" y1="${P.t}" y2="${H - P.b}" stroke="${css("--tenue")}" stroke-dasharray="3 3" opacity="0"/></svg><div class="tip oculto" id="tipSerie"></div>`;
+  const cont = $("#graficaSerie"); cont.innerHTML = s;
+  const tip = $("#tipSerie"), cruz = cont.querySelector("#cruz");
+  cont.querySelectorAll(".hit").forEach((r) => {
+    r.onmouseenter = () => {
+      const d = serie[r.dataset.i], px = (x(+r.dataset.i) / W) * cont.clientWidth;
+      cruz.setAttribute("x1", x(+r.dataset.i)); cruz.setAttribute("x2", x(+r.dataset.i)); cruz.setAttribute("opacity", 1);
+      tip.innerHTML = `<b>${d[0]}</b><br>` + series.map(([n, k]) => `${n}: <b>${fmt(d[k])}</b>`).join("<br>");
+      tip.style.left = px + "px"; tip.style.top = "60px"; tip.classList.remove("oculto");
+    };
+    r.onmouseleave = () => { tip.classList.add("oculto"); cruz.setAttribute("opacity", 0); };
+  });
+}
+function pintarHora(ph) {
+  const W = 380, H = 240, P = { l: 26, r: 6, t: 10, b: 24 }, maxV = Math.max(2, ...ph), bw = (W - P.l - P.r) / 24;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Leads por hora">`;
+  for (let k = 0; k <= 2; k++) { const v = Math.round((maxV * k) / 2), yy = H - P.b - (v / maxV) * (H - P.t - P.b); s += `<line x1="${P.l}" x2="${W - P.r}" y1="${yy}" y2="${yy}" stroke="${css("--rejilla")}"/><text x="${P.l - 4}" y="${yy + 4}" font-size="10" text-anchor="end" fill="${css("--tenue")}">${v}</text>`; }
+  ph.forEach((v, h) => {
+    const alto = (v / maxV) * (H - P.t - P.b), xx = P.l + h * bw + 1;
+    s += `<rect x="${xx}" y="${H - P.b - alto}" width="${bw - 2}" height="${alto}" rx="3" fill="${css("--s1")}"><title>${h}:00 · ${v} leads</title></rect>`;
+    if (h % 3 === 0) s += `<text x="${xx + bw / 2}" y="${H - 8}" font-size="10" text-anchor="middle" fill="${css("--tenue")}">${h}h</text>`;
+  });
+  $("#graficaHora").innerHTML = s + "</svg>";
+}
+
+// ---------- Desglose ----------
+let desgloseActual = null;
+async function abrirDesglose(id, nombre, filtro) {
+  desgloseActual = { id, nombre };
+  $("#velo").classList.remove("oculto"); $("#tituloModal").textContent = `${nombre} · ${$("#desde").value} a ${$("#hasta").value}`;
+  marcar("#segDesglose", "f", filtro); $("#cuerpoModal").innerHTML = '<p class="chico">Cargando…</p>';
+  try {
+    const j = await api("desglose", { campana: estado.campana, desde: $("#desde").value, hasta: $("#hasta").value, asesor: id, filtro });
+    $("#cuerpoModal").innerHTML = j.filas.length ? `<div class="tabla"><table><thead><tr><th>Cliente</th><th>Llegó</th><th>Etapa</th><th>1er contacto</th><th>Llamadas</th><th>WhatsApp</th><th>Razón / tipo</th></tr></thead><tbody>` +
+      j.filas.map((f) => `<tr onclick="window.open('${GHL}/contacts/detail/${esc(f.contacto)}','_blank')"><td>${f.prioridad === 2 ? "🔴 " : f.prioridad === 1 ? "🟡 " : ""}${esc(f.cliente)}</td><td>${new Date(f.creada).toLocaleString("es-CO", { dateStyle: "short", timeStyle: "short" })}</td><td>${esc(f.etapa)}${f.estado !== "open" ? ` <span class="sub">${esc(f.estado)}</span>` : ""}</td><td>${min(f.primerContactoMin)}</td><td>${fmt(f.llamadas)}</td><td>${fmt(f.whatsapp)}</td><td>${esc(f.razon || f.tipoVenta || "")}</td></tr>`).join("") + "</tbody></table></div>" : '<p class="chico">No hay tarjetas.</p>';
+  } catch (e) { $("#cuerpoModal").innerHTML = `<div class="aviso">${esc(e.message)}</div>`; }
+}
+$("#segDesglose").onclick = (e) => { const f = e.target.dataset.f; if (f && desgloseActual) abrirDesglose(desgloseActual.id, desgloseActual.nombre, f); };
+$("#cerrarModal").onclick = () => $("#velo").classList.add("oculto");
+$("#velo").onclick = (e) => { if (e.target.id === "velo") $("#velo").classList.add("oculto"); };
+
+// ---------- Arranque ----------
+const llave = new URLSearchParams(location.search).get("k");
+if (llave) entrar({ llave }).catch((e) => { $("#errorIngreso").textContent = e.message; });
+else if (estado.token && estado.rol === "direccion") iniciar();
+</script>
+</body>
+</html>

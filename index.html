@@ -65,6 +65,11 @@ button.ficha:hover{transform:translateY(-2px);border-color:var(--acento)}
 .ficha.ojo{border-color:var(--ambar);background:linear-gradient(180deg,var(--ambar-suave),var(--tarjeta) 70%)}
 .ficha.ojo .v{color:var(--ambar)}
 .ficha.bien .v{color:var(--verde)}
+#ana{display:flex;align-items:center;gap:14px;flex-wrap:wrap;width:100%;text-align:left;margin-top:12px;background:var(--tarjeta);border:1px solid var(--borde);border-radius:16px;box-shadow:var(--sombra);padding:12px 16px}
+#ana:hover{border-color:var(--acento)}
+#ana .sello{background:var(--acento-suave);color:var(--acento);font-weight:800;border-radius:10px;padding:6px 10px;font-size:13px}
+#ana b{font-size:18px}
+#ana .ver{margin-left:auto;color:var(--acento);font-weight:700;font-size:12.5px}
 
 /* Embudo */
 .paso{display:grid;grid-template-columns:190px 1fr 230px;gap:12px;align-items:center;padding:7px 0;border:0;background:transparent;width:100%;text-align:left;border-radius:10px}
@@ -180,6 +185,7 @@ td .nombre:hover{color:var(--acento);text-decoration:underline}
 
   <h2>Lo importante <small id="subImportante"></small></h2>
   <div class="fichas" id="fichas"></div>
+  <button id="ana" class="oculto"></button>
 
   <h2>De clientes a ventas <small>de los clientes nuevos que llegaron en estas fechas, hasta dónde han llegado</small></h2>
   <div class="tarjeta" id="embudo"></div>
@@ -321,9 +327,9 @@ async function cargar(silencio) {
 
 // ---------- Pintar ----------
 const FILTROS = {
-  clientes: "Clientes nuevos", sin_tocar: "Sin tocar", demora: "Con demora", sin_cadencia: "Sin cadencia", sin_mover: "Atendidos sin mover la tarjeta",
+  clientes: "Clientes nuevos", sin_tocar: "Sin tocar", por_verificar: "Por verificar de Ana", demora: "Con demora", sin_cadencia: "Sin cadencia", sin_mover: "Atendidos sin mover la tarjeta",
   contactados: "Contactados", calificados: "Calificados", registradas: "Ventas registradas", ganadas: "Ventas ganadas",
-  perdidas: "Perdidos", no_era: "No eran de venta", fuera: "Fuera de regla", releads: "Clientes que volvieron",
+  perdidas: "Perdidos", no_era: "No eran de venta", fuera: "Fuera de regla", releads: "Clientes que volvieron", con_ana: "Atendidos por Ana",
 };
 const nombreAsesor = (id) => id ? ((estado.todos ?? []).find((a) => a.id === id)?.nombre ?? "Asesor") : "Todo el equipo";
 
@@ -339,12 +345,17 @@ function pintar() {
     { f: "clientes", t: "Clientes nuevos", v: fmt(T.clientes), d: `${fmt(T.noEra)} no eran de venta · ${fmt(T.releads)} volvieron` },
     { f: "sin_tocar", t: "Sin tocar", v: fmt(T.sinTocar), d: T.clientes ? `${pct(parte(T.sinTocar, T.clientes))} de los clientes nuevos · nadie les ha escrito` : "nadie les ha escrito", c: T.sinTocar ? "mal" : "bien" },
     { f: "demora", t: "Con demora (más de 5 min)", v: fmt(T.demora), d: en5 == null ? "sin respuestas medidas" : `${pct(en5)} se respondió en 5 min o menos`, c: T.demora ? "ojo" : "bien" },
-    { f: "demora", t: "Tiempo de respuesta", v: tiempo(T.resp.mediana), d: `lo normal en ${fmt(T.resp.medidos)} respuestas (mediana)`, c: T.resp.mediana == null ? "" : T.resp.mediana <= 5 ? "bien" : "ojo" },
+    { f: "demora", t: "Tiempo de respuesta del asesor", v: tiempo(T.resp.mediana), d: `lo normal en ${fmt(T.resp.medidos)} respuestas (mediana)`, c: T.resp.mediana == null ? "" : T.resp.mediana <= 5 ? "bien" : "ojo" },
     { f: "registradas", t: "Ventas registradas", v: fmt(T.regEvento), d: "registradas en estas fechas" },
     { f: "ganadas", t: "Ventas ganadas (gross)", v: fmt(T.ganEvento), d: "activadas en estas fechas" },
   ];
   $("#fichas").innerHTML = fichas.map((x) => `<button class="ficha ${x.c || ""}" data-f="${x.f}"><div class="t">${x.t}</div><div class="v">${x.v}</div><div class="d">${x.d}</div><div class="ver">Ver clientes →</div></button>`).join("");
   $("#fichas").onclick = (e) => { const b = e.target.closest("[data-f]"); if (b) abrirLista(b.dataset.f, estado.asesor); };
+  // La agente Ana: cuántos clientes atendió y cuántos esperan al asesor en «Por verificar de Ana» (se muestra cuando hay alguno).
+  const hayAna = T.conAna > 0 || T.porVerificar > 0;
+  $("#ana").classList.toggle("oculto", !hayAna);
+  if (hayAna) $("#ana").innerHTML = `<span class="sello">Ana</span><span><b>${fmt(T.porVerificar)}</b> ${T.porVerificar === 1 ? "cliente espera" : "clientes esperan"} al asesor en «Por verificar de Ana»</span><span class="chico">Ana atendió ${fmt(T.conAna)} de los clientes nuevos de estas fechas</span><span class="ver">Ver clientes →</span>`;
+  $("#ana").onclick = () => abrirLista("por_verificar", estado.asesor);
 
   // Embudo (clientes que llegaron en el periodo)
   const pasos = [["clientes", "Clientes nuevos", T.clientes], ["contactados", "Contactados", T.contactados], ["calificados", "Calificados", T.calificados], ["", "Venta registrada", T.registradas], ["", "Venta ganada (gross)", T.ganadas]];
@@ -363,6 +374,7 @@ function pintar() {
 const COLS = [
   ["clientes", "Clientes", (a) => a.clientes, "clientes"],
   ["sinTocar", "Sin tocar", (a) => a.sinTocar, "sin_tocar", "mal"],
+  ["porVerificar", "Por verificar", (a) => a.porVerificar, "por_verificar", "ojo"],
   ["demora", "Con demora", (a) => a.demora, "demora", "ojo"],
   ["resp", "Respuesta", (a) => a.resp.mediana, null],
   ["sinCadencia", "Sin cadencia", (a) => a.sinCadencia, "sin_cadencia", "ojo"],
@@ -438,8 +450,10 @@ function pintarPerdidas() {
 const L = { filtro: "clientes", asesor: "", detalle: "", detalleNombre: "", filas: [], total: 0 };
 const NOTAS = {
   clientes: "Clientes nuevos que llegaron en estas fechas (sin contar los que no eran de venta).",
-  sin_tocar: "Siguen en «Lead nuevo» y ningún asesor les ha escrito ni tiene llamada registrada. La espera va en horario de trabajo.",
-  demora: "El primer mensaje del asesor salió después de 5 minutos (en horario de trabajo). El más demorado va primero.",
+  sin_tocar: "Siguen en «Lead nuevo» y nadie les ha escrito (ni un asesor ni Ana), ni tienen llamada registrada. La espera va en horario de trabajo.",
+  por_verificar: "Clientes que Ana ya atendió y dejó en «Por verificar de Ana». Están esperando que el asesor verifique y los mueva. Esta lista es de hoy, sin importar las fechas elegidas.",
+  con_ana: "Clientes nuevos de estas fechas a los que Ana les respondió.",
+  demora: "El primer mensaje del asesor salió después de 5 minutos (en horario de trabajo). Si Ana atendió primero, el tiempo cuenta desde que ella le entregó el cliente. El más demorado va primero.",
   sin_cadencia: "La cadencia son 3 días hábiles. En rojo, los días que cerraron sin ningún intento (WhatsApp del asesor o llamada registrada en la tarjeta). En gris, días que aún no cierran o que ya no aplicaban.",
   sin_mover: "Ya los atendieron, pero la tarjeta sigue en «Lead nuevo»: falta llenar los datos para que avance.",
   registradas: "Ventas registradas en estas fechas: cuenta el día en que se registró, no el día en que llegó el cliente.",
@@ -476,6 +490,8 @@ function columnas() {
     fecha: ["Fecha", (f) => fechaCorta(f.fecha)], venta: ["Venta", (f) => esc([f.tipoVenta, f.plan].filter(Boolean).join(" · ") || "—")], gross: ["Gross", (f) => f.gross ? "✓ Sí" : "Aún no"],
     razon: ["Razón", (f) => esc(f.razon || "—"), "envuelve"], detalle: ["Detalle", (f) => esc([f.etapaPerdida && "Se perdió en: " + f.etapaPerdida, f.objecion, f.canalCompro, f.lugar].filter(Boolean).join(" · ") || "—"), "envuelve"],
     tipo: ["Tipo", (f) => esc(f.tipoNoEra || "—")], falta: ["Qué le falta", (f) => esc((f.fuera || []).join(" · ") || "—"), "envuelve"],
+    motivo: ["Por qué llegó aquí", (f) => esc(f.motivoAna || "—")], entregado: ["Ana lo entregó", (f) => fechaCorta(f.fecha)],
+    esperaAsesor: ["Esperando al asesor", (f) => f.espera == null ? "Ya lo atendieron" : `<span class="${f.espera > 30 ? "malo" : f.espera > 5 ? "medio" : ""}">${tiempo(f.espera)}</span>`],
   };
   const por = {
     sin_tocar: ["cliente", "asesor", "llego", "espera", "etapa"], demora: ["cliente", "asesor", "llego", "primero", "etapa"],
@@ -483,6 +499,7 @@ function columnas() {
     registradas: ["cliente", "asesor", "fecha", "venta", "gross", "llego", "etapa"], ganadas: ["cliente", "asesor", "fecha", "venta", "llego", "etapa"],
     perdidas: ["cliente", "asesor", "fecha", "razon", "detalle", "llego"], no_era: ["cliente", "asesor", "llego", "tipo", "etapa"],
     fuera: ["cliente", "asesor", "llego", "etapa", "falta"],
+    por_verificar: ["cliente", "asesor", "motivo", "entregado", "esperaAsesor", "llego"],
   };
   return (por[L.filtro] ?? ["cliente", "asesor", "llego", "etapa", "primero", "intentos", "cad"]).filter((k) => !(k === "asesor" && L.asesor)).map((k) => C[k]);
 }
@@ -506,7 +523,7 @@ $("#velo").onclick = (e) => { if (e.target.id === "velo") cerrarLista(); };
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") cerrarLista(); });
 
 // ---------- Versión: si se publicó una página más nueva, se recarga sola ----------
-const VERSION = "20261130-1";
+const VERSION = "20261130-2";
 async function revisarVersion() {
   try {
     const j = await (await fetch("version.json?t=" + Date.now(), { cache: "no-store" })).json();

@@ -348,7 +348,7 @@ function pintar() {
   const kst = $("#kpiSinTarjeta"); if (kst) kst.onclick = abrirSinTarjeta;
 
   const B = T.balance || {};
-  const partes = [["No eran lead de ventas", B.noEra, 1], ["Lead nuevo (sin mover)", B.leadNuevo], ["Contactado", B.contactado], ["Calificado", B.calificado],
+  const partes = [["No eran lead de ventas", B.noEra, 1], ["Lead nuevo (sin mover)", B.leadNuevo], ["Por verificar de Ana", B.verificar || 0], ["Contactado", B.contactado], ["Calificado", B.calificado],
     ["Por recontactar", B.recontactar], ["Venta registrada", B.registrada], ["Venta ganada", B.ganada], ["Venta perdida", B.perdida, 1]];
   const suma = partes.reduce((s, x) => s + (x[1] || 0), 0), topeB = Math.max(1, ...partes.map((x) => x[1] || 0));
   $("#balance").innerHTML = partes.map(([n, v, salida]) => `<div class="fila"><div>${n}</div><div class="bar"><i class="${salida ? "salida" : ""}" style="width:${((v || 0) / topeB) * 100}%"></i></div><div class="num"><b>${fmt(v || 0)}</b><span>${pct(T.leads ? ((v || 0) / T.leads) * 100 : null)}</span></div></div>`).join("") +

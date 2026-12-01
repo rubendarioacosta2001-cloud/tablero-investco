@@ -327,7 +327,7 @@ async function cargar(silencio) {
 
 // ---------- Pintar ----------
 const FILTROS = {
-  clientes: "Clientes nuevos", sin_tocar: "Sin tocar", por_verificar: "Por verificar de Ana", demora: "Con demora", sin_cadencia: "Sin cadencia", sin_mover: "Atendidos sin mover la tarjeta",
+  clientes: "Clientes nuevos", sin_tocar: "Sin tocar", por_verificar: "Por verificar de Ana y Camila", demora: "Con demora", sin_cadencia: "Sin cadencia", sin_mover: "Atendidos sin mover la tarjeta",
   contactados: "Contactados", calificados: "Calificados", registradas: "Ventas registradas", ganadas: "Ventas ganadas",
   perdidas: "Perdidos", no_era: "No eran de venta", fuera: "Fuera de regla", releads: "Clientes que volvieron", con_ana: "Atendidos por Ana",
 };
@@ -351,10 +351,10 @@ function pintar() {
   ];
   $("#fichas").innerHTML = fichas.map((x) => `<button class="ficha ${x.c || ""}" data-f="${x.f}"><div class="t">${x.t}</div><div class="v">${x.v}</div><div class="d">${x.d}</div><div class="ver">Ver clientes →</div></button>`).join("");
   $("#fichas").onclick = (e) => { const b = e.target.closest("[data-f]"); if (b) abrirLista(b.dataset.f, estado.asesor); };
-  // La agente Ana: cuántos clientes atendió y cuántos esperan al asesor en «Por verificar de Ana» (se muestra cuando hay alguno).
+  // La agente Ana: cuántos clientes atendió y cuántos esperan al asesor en «Por verificar de Ana y Camila» (se muestra cuando hay alguno).
   const hayAna = T.conAna > 0 || T.porVerificar > 0;
   $("#ana").classList.toggle("oculto", !hayAna);
-  if (hayAna) $("#ana").innerHTML = `<span class="sello">Ana</span><span><b>${fmt(T.porVerificar)}</b> ${T.porVerificar === 1 ? "cliente espera" : "clientes esperan"} al asesor en «Por verificar de Ana»</span><span class="chico">Ana atendió ${fmt(T.conAna)} de los clientes nuevos de estas fechas</span><span class="ver">Ver clientes →</span>`;
+  if (hayAna) $("#ana").innerHTML = `<span class="sello">Ana</span><span><b>${fmt(T.porVerificar)}</b> ${T.porVerificar === 1 ? "cliente espera" : "clientes esperan"} al asesor en «Por verificar de Ana y Camila»</span><span class="chico">Ana atendió ${fmt(T.conAna)} de los clientes nuevos de estas fechas</span><span class="ver">Ver clientes →</span>`;
   $("#ana").onclick = () => abrirLista("por_verificar", estado.asesor);
 
   // Embudo (clientes que llegaron en el periodo)
@@ -451,7 +451,7 @@ const L = { filtro: "clientes", asesor: "", detalle: "", detalleNombre: "", fila
 const NOTAS = {
   clientes: "Clientes nuevos que llegaron en estas fechas (sin contar los que no eran de venta).",
   sin_tocar: "Siguen en «Lead nuevo» y nadie les ha escrito (ni un asesor ni Ana), ni tienen llamada registrada. La espera va en horario de trabajo.",
-  por_verificar: "Clientes que Ana ya atendió y dejó en «Por verificar de Ana». Están esperando que el asesor verifique y los mueva. Esta lista es de hoy, sin importar las fechas elegidas.",
+  por_verificar: "Clientes que Ana ya atendió y dejó en «Por verificar de Ana y Camila». Están esperando que el asesor verifique y los mueva. Esta lista es de hoy, sin importar las fechas elegidas.",
   con_ana: "Clientes nuevos de estas fechas a los que Ana les respondió.",
   demora: "El primer mensaje del asesor salió después de 5 minutos (en horario de trabajo). Si Ana atendió primero, el tiempo cuenta desde que ella le entregó el cliente. El más demorado va primero.",
   sin_cadencia: "La cadencia son 3 días hábiles. En rojo, los días que cerraron sin ningún intento (WhatsApp del asesor o llamada registrada en la tarjeta). En gris, días que aún no cierran o que ya no aplicaban.",
@@ -523,7 +523,7 @@ $("#velo").onclick = (e) => { if (e.target.id === "velo") cerrarLista(); };
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") cerrarLista(); });
 
 // ---------- Versión: si se publicó una página más nueva, se recarga sola ----------
-const VERSION = "20261130-2";
+const VERSION = "20261201-1";
 async function revisarVersion() {
   try {
     const j = await (await fetch("version.json?t=" + Date.now(), { cache: "no-store" })).json();

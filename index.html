@@ -169,7 +169,7 @@ td .nombre:hover{color:var(--acento);text-decoration:underline}
 <main id="app" class="envoltura oculto">
   <div class="barra">
     <div class="marca"><img src="logo.png" alt=""><div><b>Tablero INVESTCO</b><span id="sync"></span></div></div>
-    <div class="seg" id="segCampana"><button data-c="WOM" class="activo">WOM</button><button data-c="DIRECTV">DirecTV</button></div>
+    <div class="seg" id="segCampana" style="display:none"><button data-c="WOM" class="activo">WOM</button></div>
     <button class="enlace" id="tema" title="Cambiar entre claro y oscuro">◐</button>
   </div>
 
@@ -235,7 +235,7 @@ const GHL = "https://app.gohighlevel.com/v2/location/wFH3QpKoduNcCT1FSCC2";
 const $ = (s) => document.querySelector(s);
 const guardar = (k, v) => { try { v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (_) {} };
 const leer = (k) => { try { return sessionStorage.getItem(k); } catch (_) { return null; } };
-const estado = { token: leer("tk"), rol: leer("rol"), nombre: leer("nom"), campana: leer("camp") || "WOM", periodo: "hoy", asesor: "", datos: null, orden: "clientes", usuarios: [] };
+const estado = { token: leer("tk"), rol: leer("rol"), nombre: leer("nom"), campana: "WOM", periodo: "hoy", asesor: "", datos: null, orden: "clientes", usuarios: [] };
 
 const fmt = (n, d = 0) => n == null || isNaN(n) ? "—" : Number(n).toLocaleString("es-CO", { maximumFractionDigits: d, minimumFractionDigits: d });
 const pct = (n) => n == null ? "—" : fmt(n, n < 10 ? 1 : 0) + " %";
@@ -523,7 +523,7 @@ $("#velo").onclick = (e) => { if (e.target.id === "velo") cerrarLista(); };
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") cerrarLista(); });
 
 // ---------- Versión: si se publicó una página más nueva, se recarga sola ----------
-const VERSION = "20261201-1";
+const VERSION = "20261204-1";
 async function revisarVersion() {
   try {
     const j = await (await fetch("version.json?t=" + Date.now(), { cache: "no-store" })).json();

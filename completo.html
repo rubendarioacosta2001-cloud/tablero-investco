@@ -137,7 +137,7 @@ tfoot td{font-weight:800;border-top:2px solid var(--borde)}
   <div class="barra">
     <div class="marca"><img src="logo.png" alt=""><div><b>Tablero INVESTCO · completo</b><span id="quien"></span></div></div>
     <a href="index.html" style="font-weight:700;color:var(--acento);text-decoration:none">← Volver al tablero sencillo</a>
-    <div class="seg" id="segCampana"><button data-c="WOM" class="activo">WOM</button><button data-c="DIRECTV">DirecTV</button></div>
+    <div class="seg" id="segCampana" style="display:none"><button data-c="WOM" class="activo">WOM</button></div>
     <span class="chico" id="sync"></span>
     <button class="enlace" id="tema" title="Cambiar tema">◐</button>
     <button class="enlace" id="salir">Salir</button>
@@ -230,7 +230,7 @@ const GHL = "https://app.gohighlevel.com/v2/location/wFH3QpKoduNcCT1FSCC2";
 const $ = (s) => document.querySelector(s);
 const guardar = (k, v) => { try { v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (_) {} };
 const leer = (k) => { try { return sessionStorage.getItem(k); } catch (_) { return null; } };
-const estado = { token: leer("tk"), rol: leer("rol"), nombre: leer("nom"), campana: leer("camp") || "WOM", periodo: "hoy", asesor: "", datos: null, orden: "leads", desc: true };
+const estado = { token: leer("tk"), rol: leer("rol"), nombre: leer("nom"), campana: "WOM", periodo: "hoy", asesor: "", datos: null, orden: "leads", desc: true };
 
 const fmt = (n, d = 0) => n == null || isNaN(n) ? "—" : Number(n).toLocaleString("es-CO", { maximumFractionDigits: d, minimumFractionDigits: d });
 const pct = (n) => n == null ? "—" : fmt(n, n < 10 ? 1 : 0) + " %";
